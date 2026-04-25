@@ -10,6 +10,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    musnix.url = "github:musnix/musnix";
     youtube-music = {
       url = "github:h-banii/youtube-music-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -21,7 +22,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
-  outputs = { nixpkgs, home-manager, zen-browser, youtube-music, noctalia, hytale-launcher, nixcord, ... }@inputs:
+  outputs = { nixpkgs, home-manager, zen-browser, youtube-music, noctalia, hytale-launcher, nixcord, musnix, ... }@inputs:
     let
       system = "x86_64-linux";
       lazer-pkg = final: prev: {

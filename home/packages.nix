@@ -3,6 +3,10 @@
   home.packages = with pkgs; [
     zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
     stoat-desktop
+    nodejs
+    appimage-run
+    opencode
+    xauth
     remmina
     equibop
     carla-patched
@@ -76,7 +80,10 @@
     categories = [ "Game" ];
     startupNotify = true;
   };
-
+  services.ollama = {
+    enable = true;
+    acceleration = "cuda";
+  };
   services.flameshot = {
     # Also installs/enables flameshot
     enable = true;
