@@ -33,7 +33,6 @@ in {
     pipewire.jack
     pulseaudio
     neovim
-    neovide
     tmux
     home-manager
     sshfs
@@ -46,6 +45,7 @@ in {
     kdePackages.kio
     kdePackages.kio-extras
   ];
+  # Some stuff for KDE to make app chooser work
   environment.etc."xdg/menus/applications.menu".text = ''
     <!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
      "http://www.freedesktop.org/standards/menu-spec/menu-1.0.dtd">
@@ -60,27 +60,39 @@ in {
       </Include>
     </Menu>
   '';
+
   programs = {
     nix-ld = {
       enable = true;
       libraries = with pkgs; [
-        stdenv.cc.cc.lib
-        zlib
-        libudev-zero
+        atk
+        cairo
+        fontconfig
+        freetype
+        gdk-pixbuf
         glib
-        libz
-        libx11
-        libxrandr
+        gtk3
         libGL
         libGLU
+        libXtst
+        libXxf86vm
+        libudev-zero
+        libx11
+        libxcursor
+        libxext
+        libxi
+        libxinerama
+        libxkbcommon
+        libxrandr
+        libxrandr
+        libxrender
+        libxtst
+        libxxf86vm
+        libz
         mesa
-        mesa.drivers
-        xorg.libXext
-        xorg.libXrandr
-        xorg.libXcursor
-        xorg.libXinerama
-        xorg.libXi
-        xorg.libXxf86vm
+        pango
+        stdenv.cc.cc.lib
+        zlib
       ];
     };
     zsh.enable = true;
@@ -93,6 +105,14 @@ in {
     nano.enable = false;
     ssh.startAgent = true;
   };
+  
+  security.sudo.extraRules = [
+    {
+      users = [ "beengoo" ];
+      commands = [ { command = "ALL"; options = [ "NOPASSWD" ]; } ];
+    }
+  ];
+
 
   security.rtkit.enable = true;
   virtualisation.libvirtd = {
@@ -112,7 +132,7 @@ in {
   nix.extraOptions = ''
     use-xdg-base-directories = true
   '';
-  
+
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = "nix-command flakes";
   nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];

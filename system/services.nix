@@ -9,20 +9,41 @@
     enable = true;
     criticalPowerAction = "Hibernate";
   };
-
+  
+  # greeter
   services.greetd = {
     enable = true;
     restart = true;
     settings = {
       default_session = {
         user = "greeter";
-        command =
-          "${pkgs.tuigreet}/bin/tuigreet --sessions ${config.services.displayManager.sessionData.desktops}/share/xsessions:${config.services.displayManager.sessionData.desktops}/share/wayland-sessions:$SHELL --asterisks --remember --remember-session";
+        command = "${pkgs.tuigreet}/bin/tuigreet --sessions ${config.services.displayManager.sessionData.desktops}/share/xsessions:${config.services.displayManager.sessionData.desktops}/share/wayland-sessions:$SHELL --asterisks --remember --remember-session --cmd '${pkgs.uwsm}/bin/uwsm start -e -D Hyprland hyprland.desktop'";
       };
     };
   };
 
   systemd = {
+
+    user.services.noctalia-logind = {
+      description = "Logind monitor for Noctalia's lock screen";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      serviceConfig = {
+        Type = "simple";
+        ExecStart = pkgs.writeShellScript "noctalia-lock-bridge" ''
+          exec ${pkgs.dbus}/bin/dbus-monitor --system \
+            "type='signal',interface='org.freedesktop.login1.Session',member='Lock'" | \
+          while IFS= read -r line; do
+            case "$line" in
+              *"member=Lock"*)
+                /home/beengoo/.local/state/nix/profile/bin/noctalia-shell ipc call lockScreen lock
+                ;;
+            esac
+          done
+        '';
+        Restart = "on-failure";
+      };
+    };
 
     user.services.polkit-gnome-authentication-agent-1 = {
       description = "polkit-gnome-authentication-agent-1";
@@ -38,20 +59,23 @@
         TimeoutStopSec = 10;
       };
     };
+
   };
   services.gnome.gnome-keyring.enable = true;
+
   services.tor = {
-    enable = true;
+    enable = false;
     client = { enable = true; };
+    torsocks = {
+      enable = true;
+      server = "127.0.0.1:9050";
+    };
     settings = {
       DNSPort = 5353;
       AutomapHostsOnResolve = true;
     };
   };
-  services.tor.torsocks.enable = true;
-  services.tor.torsocks.server = "127.0.0.1:9050";
-  services.xserver.videoDrivers = [ "nvidia" ];
-  systemd.services.NetworkManager-wait-online.enable = false;
+
   services.udisks2 = {
     enable = true;
     mountOnMedia = true;

@@ -1,5 +1,8 @@
-{ pkgs, ... }: {
+{ pkgs, config, ... }: {
   boot = {
+    extraModulePackages = with config.boot.kernelPackages; [ rtw88 ];
+    blacklistedKernelModules = [ "rtw88_8822ce" "rtw88_8822c" ];
+    kernelModules = [ "rtw88_8822ce" ];
     kernelPackages = pkgs.linuxPackages_latest;
     tmp.cleanOnBoot = true;
     loader = {
@@ -32,6 +35,8 @@
       "rd.udev.log_level=3"
       "udev.log_priority=3"
       "resume_offset=51200"
+      "xhci_hcd.quirks=270336"
+      "nvidia-drm.modeset=1"
     ];
     resumeDevice = "/dev/disk/by-uuid/1973ccd4-dc8a-44fc-8491-e723eac6629e";
 

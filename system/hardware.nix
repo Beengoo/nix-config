@@ -1,6 +1,5 @@
 {config, ...}: {
 	hardware = {
-		bluetooth.enable = true;
 		graphics = {
 			enable 		= true;
 			enable32Bit 	= true;
@@ -21,7 +20,20 @@
 		nvidiaBusId = "PCI:1:0:0";
 	};
 
+	hardware.enableRedistributableFirmware = true;
+	
+    services.xserver.videoDrivers = [ "nvidia" ];
+
+	hardware.bluetooth = {
+		enable = true;
+		powerOnBoot = false;
+	};
 	services.blueman.enable = true;
+
+	# DualSense touchpad behave as a mouse fix
+	services.udev.extraRules = ''
+		ACTION=="add|change", KERNEL=="event[0-9]*", ATTRS{name}=="Sony Interactive Entertainment DualSense Wireless Controller Touchpad", ENV{LIBINPUT_IGNORE_DEVICE}="1"
+	'';
 
 	fileSystems."/home/beengoo/arch" = 
 		{
