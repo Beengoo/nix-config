@@ -5,8 +5,8 @@
   networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
 
   networking.firewall = {
-    allowedTCPPorts = [ 25565 8100 ];
-    allowedUDPPortRanges = [ ];
+    allowedTCPPorts = [ 25565 8100 6567 ];
+    allowedUDPPorts = [ 6567 ];
 
     extraCommands = ''
       LAN_SUBNET="192.168.1.0/27"

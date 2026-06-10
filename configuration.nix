@@ -33,6 +33,7 @@ in {
     pipewire.jack
     pulseaudio
     neovim
+    mindustry-server
     tmux
     home-manager
     sshfs
@@ -44,7 +45,11 @@ in {
     kdePackages.kwallet
     kdePackages.kio
     kdePackages.kio-extras
+    wireguard-tools
   ];
+  environment.sessionVariables = {
+    LD_LIBRARY_PATH = [ "${pkgs.pipewire.jack}/lib" ];
+  };
   # Some stuff for KDE to make app chooser work
   environment.etc."xdg/menus/applications.menu".text = ''
     <!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
@@ -71,6 +76,7 @@ in {
         freetype
         gdk-pixbuf
         glib
+        glew
         gtk3
         libGL
         libGLU
@@ -105,6 +111,8 @@ in {
     nano.enable = false;
     ssh.startAgent = true;
   };
+
+
   
   security.sudo.extraRules = [
     {

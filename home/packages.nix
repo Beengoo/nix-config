@@ -4,6 +4,7 @@
     android-tools
     ant
     xwayland-satellite
+    mindustry
     anytype
     drawy
     appimage-run
