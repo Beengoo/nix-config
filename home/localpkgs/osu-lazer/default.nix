@@ -13,12 +13,12 @@ let
   
   # If pinnedVersion is set, use it; otherwise you need to update manually
   # To find latest: curl -sI https://github.com/ppy/osu/releases/latest | grep location
-  version = "2026.518.0";
+  version = "2026.711.0";
   tag = "${version}-lazer";
 
   src = fetchurl {
     url = "https://github.com/ppy/osu/releases/download/${tag}/osu.AppImage";
-    hash = "sha256-4LLNjrKEBS77LIbq+O6Xpxj6CvufGDApNqs61HN2JmA=";
+    hash = "sha256-KyA5UCvb9epk7jRtdG5wl0LzKc6/D2rkw5EJQxIaihw=";
   };
 
   # Extract the AppImage to get assets (icons, desktop file)

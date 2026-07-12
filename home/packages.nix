@@ -2,9 +2,9 @@
 
   home.packages = with pkgs; [
     android-tools
+    affinity-v3
     ant
     xwayland-satellite
-    mindustry
     anytype
     drawy
     appimage-run
@@ -13,7 +13,6 @@
     calf
     carla-patched
     cava
-    modrinth-app
     claude-code
     cliphist
     dbeaver-bin
@@ -26,6 +25,7 @@
     gpu-screen-recorder
     gradle
     gthumb
+    gparted-full
     hypridle
     hyprlock
     hyprshot
@@ -47,6 +47,7 @@
     mumble
     networkmanagerapplet
     nixd
+    noctalia-shell
     nixfmt
     nodejs
     ostree
@@ -110,10 +111,6 @@
   };
   programs = {
     zsh = { enable = true; };
-    noctalia-shell = {
-      enable = true;
-      systemd.enable = false;
-    };
     starship = { enable = true; };
     obs-studio = {
       enable = true;

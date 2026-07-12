@@ -27,6 +27,7 @@ in {
     virt-viewer
     virtiofsd
     nh
+    proton-vpn-cli
     prime-run
     git
     openvpn
