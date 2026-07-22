@@ -23,6 +23,7 @@ in {
     ./system/network.nix
   ];
   environment.systemPackages = with pkgs; [
+    inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
     virt-manager
     virt-viewer
     virtiofsd
@@ -50,6 +51,9 @@ in {
   ];
   environment.sessionVariables = {
     LD_LIBRARY_PATH = [ "${pkgs.pipewire.jack}/lib" ];
+    # nix's store=auto resolves to the read-only local store here instead of the
+    # daemon; point every shell at the daemon so nix/nixos-rebuild can write.
+    NIX_REMOTE = "daemon";
   };
   # Some stuff for KDE to make app chooser work
   environment.etc."xdg/menus/applications.menu".text = ''
@@ -152,7 +156,7 @@ in {
     pam = {
       services = {
         ags = { };
-        sddm.enableGnomeKeyring = true;
+        greetd.enableGnomeKeyring = true;
       };
     };
   };

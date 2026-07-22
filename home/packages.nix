@@ -5,6 +5,7 @@
     affinity-v3
     ant
     xwayland-satellite
+    yt-dlp
     anytype
     drawy
     appimage-run
@@ -38,16 +39,15 @@
     kdePackages.dolphin
     kdePackages.gwenview
     kdePackages.kdeconnect-kde
+    hyprpicker 
     krita
     librecad
     libreoffice-qt-fresh
-    lsp-plugins
     matugen
     maven
     mumble
     networkmanagerapplet
     nixd
-    noctalia-shell
     nixfmt
     nodejs
     ostree

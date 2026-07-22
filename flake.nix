@@ -6,6 +6,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     musnix.url = "github:musnix/musnix";
+    noctalia = {
+      url = "github:noctalia-dev/noctalia";
+      inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
+    };
     affinity-nix.url = "github:mrshmllow/affinity-nix";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     youtube-music = {
@@ -19,7 +23,7 @@
     };
   };
   outputs = { nixpkgs, home-manager, zen-browser, youtube-music
-    , hytale-launcher, musnix, affinity-nix, ... }@inputs:
+    , hytale-launcher, musnix, affinity-nix, noctalia, ... }@inputs:
     let
       system = "x86_64-linux";
       lazer-pkg = final: prev: {
@@ -46,7 +50,7 @@
       nixosConfigurations = {
         nixos = nixpkgs.lib.nixosSystem {
           modules = [ ./configuration.nix ];
-          specialArgs = { inherit system inputs musnix; };
+          specialArgs = { inherit system inputs musnix noctalia; };
         };
       };
       homeConfigurations = {

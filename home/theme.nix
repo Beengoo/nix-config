@@ -13,6 +13,7 @@ in {
 
   # Cursor setup
   home.pointerCursor = {
+    enable = true;
     package = pkgs.Lazer;
     name = "Lazer";
     size = 24;
