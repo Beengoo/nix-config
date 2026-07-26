@@ -2,6 +2,7 @@
 
   home.packages = with pkgs; [
     android-tools
+    uv
     affinity-v3
     ant
     xwayland-satellite
