@@ -3,9 +3,6 @@
   appimageTools,
   fetchurl,
   makeWrapper,
-  # Set this to pin a specific version, or leave null for latest
-  # Example: "2026.102.0-lazer"
-  pinnedVersion ? null,
 }:
 
 let
@@ -13,12 +10,12 @@ let
   
   # If pinnedVersion is set, use it; otherwise you need to update manually
   # To find latest: curl -sI https://github.com/ppy/osu/releases/latest | grep location
-  version = "2026.804.2";
+  version = "2026.921.0";
   tag = "${version}-lazer";
 
   src = fetchurl {
     url = "https://github.com/ppy/osu/releases/download/${tag}/osu.AppImage";
-    hash = "sha256-0K/dyvIwrlBzcexYDCCilNknJdEZja1OTfAotP6MvjY=";
+    hash = "sha256-3O2UY7UBAJyV2+2JGr0vCswu+4TuQzb1scw7fASl/H0=";
   };
 
   # Extract the AppImage to get assets (icons, desktop file)
@@ -53,6 +50,10 @@ appimageTools.wrapType2 {
     libva
     libva-vdpau-driver
     libvdpau-va-gl
+  ];
+
+  extraBwrapArgs = [
+      "--ro-bind-try /etc/egl/egl_external_platform.d /etc/egl/egl_external_platform.d"
   ];
 
   # Install desktop entry and icons
