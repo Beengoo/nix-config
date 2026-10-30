@@ -37,6 +37,7 @@
       "resume_offset=51200"
       "xhci_hcd.quirks=270336"
       "nvidia-drm.modeset=1"
+      "uinput"
     ];
     resumeDevice = "/dev/disk/by-uuid/1973ccd4-dc8a-44fc-8491-e723eac6629e";
 

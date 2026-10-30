@@ -1,9 +1,11 @@
 {
   description = "My nix config";
   inputs = {
+    nix-gaming.url = "github:fufexan/nix-gaming";
     zen-browser = {
-      url = "github:youwen5/zen-browser-flake";
+      url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
     musnix.url = "github:musnix/musnix";
     noctalia = {
@@ -22,8 +24,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
-  outputs = { nixpkgs, home-manager, zen-browser, youtube-music
-    , hytale-launcher, musnix, affinity-nix, noctalia, ... }@inputs:
+  outputs =
+    {
+      nixpkgs,
+      home-manager,
+      zen-browser,
+      youtube-music,
+      hytale-launcher,
+      musnix,
+      affinity-nix,
+      noctalia,
+      nix-gaming,
+      ...
+    }@inputs:
     let
       system = "x86_64-linux";
       lazer-pkg = final: prev: {
@@ -39,18 +52,57 @@
         osu-lazer = final.callPackage ./home/localpkgs/osu-lazer { };
       };
 
+      calf-gtk-pkg = final: prev: {
+        calf = prev.calf.overrideAttrs (old: {
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
+          buildInputs =
+            (old.buildInputs or [ ])
+            ++ (with final; [
+              gtk2
+              cairo
+              pango
+              gdk-pixbuf
+              glib
+            ]);
+          cmakeFlags = (old.cmakeFlags or [ ]) ++ [
+            "-DWANT_GUI=ON"
+            "-DWANT_LV2_GUI=ON"
+          ];
+          postInstall = (old.postInstall or "") + ''
+            ln -sf $out/lib/calf/libcalf.so $out/lib/lv2/calf.lv2/calf.so
+            ln -sf $out/lib/calf/libcalflv2gui.so $out/lib/lv2/calf.lv2/calflv2gui.so
+          '';
+        });
+      };
       pkgs = import nixpkgs {
         inherit system;
         config.allowUnfree = true;
-        config.permittedInsecurePackages =
-          [ "electron-38.8.4" "openssl-1.1.1w" ];
-        overlays = [ lazer-pkg carla-patched-pkg qt6ct-kde-pkg osu-lazer-pkg affinity-nix.overlays.default ];
+        config.permittedInsecurePackages = [
+          "electron-38.8.4"
+          "openssl-1.1.1w"
+        ];
+        overlays = [
+          lazer-pkg
+          carla-patched-pkg
+          qt6ct-kde-pkg
+          calf-gtk-pkg
+          osu-lazer-pkg
+          affinity-nix.overlays.default
+        ];
       };
-    in {
+    in
+    {
       nixosConfigurations = {
         nixos = nixpkgs.lib.nixosSystem {
           modules = [ ./configuration.nix ];
-          specialArgs = { inherit system inputs musnix noctalia; };
+          specialArgs = {
+            inherit
+              system
+              inputs
+              musnix
+              noctalia
+              ;
+          };
         };
       };
       homeConfigurations = {
@@ -61,6 +113,7 @@
             inherit youtube-music;
             inherit affinity-nix;
             inherit hytale-launcher;
+            inherit nix-gaming;
           };
           modules = [ ./home.nix ];
         };

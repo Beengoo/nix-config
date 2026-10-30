@@ -10,7 +10,8 @@ let
     export __VK_LAYER_NV_optimus=NVIDIA_only
     exec "$@"
   '';
-in {
+in
+{
   imports = [
     ./system/users.nix
     ./hardware-configuration.nix
@@ -22,19 +23,28 @@ in {
     ./system/boot.nix
     ./system/network.nix
   ];
+  environment.sessionVariables.XDG_DATA_DIRS = [
+    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
+    "${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}"
+  ];
   environment.systemPackages = with pkgs; [
     inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
     virt-manager
     virt-viewer
+    gsettings-desktop-schemas
+    gtk3
+    glib
     virtiofsd
     nh
     proton-vpn-cli
     prime-run
+    opentabletdriver
     git
     openvpn
     pipewire.jack
     pulseaudio
     neovim
+    jq
     mindustry-server
     tmux
     home-manager
@@ -71,30 +81,49 @@ in {
     </Menu>
   '';
 
+  xdg.mime = {
+    enable = true;
+    defaultApplications = {
+      "inode/directory" = "org.kde.dolphin.desktop";
+    };
+  };
+
   programs = {
     nix-ld = {
       enable = true;
       libraries = with pkgs; [
         atk
         cairo
+        dbus
         fontconfig
         freetype
         gdk-pixbuf
         glib
+        imlib2
         glew
         gtk3
+        libxft
         libGL
+        alsa-lib
         libGLU
         libXtst
+        harfbuzz
         libXxf86vm
         libudev-zero
         libx11
         libxcursor
         libxext
+        libxcb-wm
+        libxcb-keysyms
+        libxcb
+        libxcb-render-util
+        libxcb-image
         libxi
         libxinerama
         libxkbcommon
-        libxrandr
+        vulkan-loader
+        libglvnd
+        wayland
         libxrandr
         libxrender
         libxtst
@@ -117,15 +146,17 @@ in {
     ssh.startAgent = true;
   };
 
-
-  
   security.sudo.extraRules = [
     {
       users = [ "beengoo" ];
-      commands = [ { command = "ALL"; options = [ "NOPASSWD" ]; } ];
+      commands = [
+        {
+          command = "ALL";
+          options = [ "NOPASSWD" ];
+        }
+      ];
     }
   ];
-
 
   security.rtkit.enable = true;
   virtualisation.libvirtd = {
@@ -147,7 +178,10 @@ in {
   '';
 
   nixpkgs.config.allowUnfree = true;
-  nix.settings.experimental-features = "nix-command flakes";
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
   nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
   time.timeZone = "Europe/Kyiv";
   i18n.defaultLocale = "en_US.UTF-8";
@@ -162,4 +196,3 @@ in {
   };
   system.stateVersion = "26.05";
 }
-
