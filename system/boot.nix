@@ -12,7 +12,17 @@
         enable = true;
         device = "nodev";
         efiSupport = true;
-        useOSProber = true;
+        # os-prober hung on the old ARCH_LINUX partition during installs; the
+        # only other OS is Windows, so its entry is fixed (same as os-prober made).
+        useOSProber = false;
+        extraEntries = ''
+          menuentry "Windows Boot Manager" --class windows --class os --id windows {
+            insmod part_gpt
+            insmod fat
+            search --no-floppy --fs-uuid --set=root 0E5D-EB23
+            chainloader /efi/Microsoft/Boot/bootmgfw.efi
+          }
+        '';
         gfxmodeEfi = "1920x1080";
       };
       timeout = 5;

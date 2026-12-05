@@ -22,19 +22,11 @@ in
     ./system/zerotierone.nix
     ./system/boot.nix
     ./system/network.nix
-    ./system/eac
   ];
   environment.sessionVariables.XDG_DATA_DIRS = [
     "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
     "${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}"
   ];
-  # darling refuses to run without setuid (replaces the dropped programs.darling module)
-  security.wrappers.darling = {
-    source = pkgs.lib.getExe (pkgs.callPackage ./home/localpkgs/darling { });
-    owner = "root";
-    group = "root";
-    setuid = true;
-  };
 
   networking.hosts = { "0.0.0.0" = [ "paradise-s1.battleye.com" "test-s1.battleye.com" "paradiseenhanced-s1.battleye.com" ]; };
 
@@ -209,7 +201,7 @@ in
       };
     };
   };
-  # Secure Boot entry for Easy Anti-Cheat Linux v2 games, see system/eac
+  # Secure Boot entry for Easy Anti-Cheat Linux v2 games (github:Beengoo/EACv2ForNixOS)
   eac.enable = true;
 
   system.stateVersion = "26.05";

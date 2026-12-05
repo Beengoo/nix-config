@@ -12,13 +12,13 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
     };
-    affinity-nix.url = "github:mrshmllow/affinity-nix";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     youtube-music = {
       url = "github:h-banii/youtube-music-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hytale-launcher.url = "github:TNAZEP/HytaleLauncherFlake";
+    eac.url = "github:Beengoo/EACv2ForNixOS";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -32,9 +32,9 @@
       youtube-music,
       hytale-launcher,
       musnix,
-      affinity-nix,
       noctalia,
       nix-gaming,
+      eac,
       ...
     }@inputs:
     let
@@ -91,14 +91,16 @@
           calf-gtk-pkg
           osu-lazer-pkg
           darling-pkg
-          affinity-nix.overlays.default
         ];
       };
     in
     {
       nixosConfigurations = {
         nixos = nixpkgs.lib.nixosSystem {
-          modules = [ ./configuration.nix ];
+          modules = [
+            ./configuration.nix
+            eac.nixosModules.default
+          ];
           specialArgs = {
             inherit
               system
@@ -115,7 +117,6 @@
           extraSpecialArgs = {
             inherit zen-browser;
             inherit youtube-music;
-            inherit affinity-nix;
             inherit hytale-launcher;
             inherit nix-gaming;
           };
