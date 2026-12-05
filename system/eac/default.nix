@@ -44,6 +44,28 @@ let
       builtins.readFile ./eac-check.sh
     );
   };
+
+  # One-time reboot into the EAC entry through GRUB's next_entry (the NixOS
+  # grub.cfg consumes and clears it). A real reboot, so the firmware, shim and
+  # TPM measure the signed chain; kexec would skip that and fail EAC.
+  eac-reboot = pkgs.writeShellApplication {
+    name = "eac-reboot";
+    runtimeInputs = [
+      pkgs.grub2_efi
+      pkgs.gawk
+      pkgs.coreutils
+      pkgs.systemd
+    ];
+    text = ''
+      if [ "$(id -u)" != 0 ]; then exec sudo "$0" "$@"; fi
+      if [ "$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')" != 1 ]; then
+        echo "warning: Secure Boot is off, the EAC entry will boot but won't pass EAC" >&2
+      fi
+      grub-editenv ${esp}/grub/grubenv set next_entry="NixOS - ${entryName}"
+      echo "Rebooting into: NixOS - ${entryName}"
+      systemctl reboot
+    '';
+  };
 in
 {
   options.eac.enable = lib.mkEnableOption "a Secure Boot entry that meets Easy Anti-Cheat Linux v2 requirements";
@@ -51,6 +73,7 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
       eac-check
+      eac-reboot
       pkgs.mokutil
     ];
 
