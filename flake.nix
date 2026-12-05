@@ -51,6 +51,9 @@
       osu-lazer-pkg = final: prev: {
         osu-lazer = final.callPackage ./home/localpkgs/osu-lazer { };
       };
+      darling-pkg = final: prev: {
+        darling = final.callPackage ./home/localpkgs/darling { };
+      };
 
       calf-gtk-pkg = final: prev: {
         calf = prev.calf.overrideAttrs (old: {
@@ -87,6 +90,7 @@
           qt6ct-kde-pkg
           calf-gtk-pkg
           osu-lazer-pkg
+          darling-pkg
           affinity-nix.overlays.default
         ];
       };

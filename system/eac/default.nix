@@ -5,11 +5,17 @@
 # Canonical-signed kernel and NVIDIA open modules, through Microsoft-signed shim
 # and Canonical-signed GRUB:
 #
-#   firmware (Secure Boot) -> EFI/nixos-eac/shimx64.efi -> grubx64.efi
-#     -> vmlinuz (Ubuntu signed) + NixOS initrd -> specialisation "eac"
+#   firmware -> EFI/nixos-eac/shimx64.efi -> grubx64.efi (Ubuntu, signed)
+#     -> NixOS's own /boot/grub/grub.cfg (same menu, theme and generations)
 #
-# The same specialisation also shows up in the normal NixOS GRUB menu, which is
-# handy for testing the kernel with Secure Boot still off.
+# Normal NixOS kernels are signed on every rebuild with a Machine Owner Key
+# (MOK) that shim trusts once enrolled, so every entry boots with Secure Boot
+# on. Only the "Easy Anti-Cheat" entry (second, after the default) passes EAC:
+# Ubuntu's kernel is signed by Canonical, our own kernels only by the MOK.
+#
+# One-time MOK enrollment after the first rebuild:
+#   sudo mokutil --import /var/lib/eac-mok/MOK.der   (asks for a one-time password)
+#   reboot -> shim's blue MokManager screen -> Enroll MOK -> Continue -> Yes -> password
 {
   config,
   lib,
@@ -19,10 +25,12 @@
 let
   cfg = config.eac;
   ubuntu = pkgs.callPackage ./ubuntu.nix { };
-  eacSystem = config.specialisation.eac.configuration.system.build.toplevel;
   esp = config.boot.loader.efi.efiSysMountPoint;
   espDir = "EFI/nixos-eac";
-  label = "NixOS EAC";
+  label = "NixOS";
+  loader = "\\${builtins.replaceStrings [ "/" ] [ "\\" ] espDir}\\shimx64.efi";
+  entryName = "Easy Anti-Cheat (Secure Boot)";
+  mokDir = "/var/lib/eac-mok";
 
   eac-check = pkgs.writeShellApplication {
     name = "eac-check";
@@ -41,12 +49,17 @@ in
   options.eac.enable = lib.mkEnableOption "a Secure Boot entry that meets Easy Anti-Cheat Linux v2 requirements";
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ eac-check ];
+    environment.systemPackages = [
+      eac-check
+      pkgs.mokutil
+    ];
 
     specialisation.eac.configuration =
       { config, ... }:
       {
         system.nixos.tags = [ "eac" ];
+        # Shown as "NixOS - ${entryName}" in the GRUB menu.
+        boot.loader.grub.configurationName = entryName;
 
         boot.kernelPackages = lib.mkForce (
           (pkgs.linuxPackagesFor ubuntu.kernel).extend (
@@ -95,6 +108,13 @@ in
         ];
       };
 
+    assertions = [
+      {
+        assertion = esp == "/boot";
+        message = "eac: shim's GRUB loads /grub/grub.cfg from the EFI partition, so it must be mounted at /boot";
+      }
+    ];
+
     # Specialisations re-import this module; only the parent installs the entry.
     boot.loader.grub.extraInstallCommands = lib.optionalString (config.specialisation ? eac) ''
       dir=${esp}/${espDir}
@@ -102,39 +122,58 @@ in
       for f in shimx64.efi mmx64.efi grubx64.efi; do
         install -m644 ${ubuntu.efi}/$f "$dir/$f"
       done
-      # Dereference the store symlinks; bytes stay identical so the signature holds.
-      install -m644 ${eacSystem}/kernel "$dir/vmlinuz"
-      install -m644 ${eacSystem}/initrd "$dir/initrd.tmp" && mv "$dir/initrd.tmp" "$dir/initrd"
+      # Left over from when this had its own kernel copy and menu.
+      rm -f "$dir/vmlinuz" "$dir/initrd"
 
-      cat > "$dir/grub.cfg.tmp" <<EOF
-      set timeout=5
-      set default=0
-      search --no-floppy --file --set=root /${espDir}/vmlinuz
-
-      menuentry "NixOS EAC (Ubuntu signed kernel ${ubuntu.modDirVersion})" {
-        linux /${espDir}/vmlinuz init=${eacSystem}/init $(cat ${eacSystem}/kernel-params)
-        initrd /${espDir}/initrd
-      }
-      menuentry "NixOS (normal GRUB, needs Secure Boot off)" {
-        chainloader /EFI/NixOS-boot/grubx64.efi
-      }
-      menuentry "UEFI firmware settings" {
-        fwsetup
-      }
+      cat > "$dir/grub.cfg.tmp" <<'EOF'
+      search --no-floppy --file --set=root /grub/grub.cfg
+      set prefix=($root)/grub
+      configfile ($root)/grub/grub.cfg
       EOF
       mv "$dir/grub.cfg.tmp" "$dir/grub.cfg"
 
+      # Sign the kernels NixOS copied to /boot/kernels with our MOK so shim
+      # accepts them. Already signed ones (Ubuntu's) are left alone: a second
+      # signature would show up in EAC's view of the boot.
+      if [ ! -e ${mokDir}/MOK.key ]; then
+        mkdir -p ${mokDir}
+        chmod 700 ${mokDir}
+        ${pkgs.openssl}/bin/openssl req -new -x509 -newkey rsa:2048 -nodes -days 36500 -sha256 \
+          -subj "/CN=NixOS kernel signing ($(cat /etc/hostname 2>/dev/null || echo nixos))/" \
+          -keyout ${mokDir}/MOK.key -out ${mokDir}/MOK.crt
+        ${pkgs.openssl}/bin/openssl x509 -in ${mokDir}/MOK.crt -outform DER -out ${mokDir}/MOK.der
+        chmod 600 ${mokDir}/MOK.key
+      fi
+      for k in ${esp}/kernels/*-bzImage; do
+        if ${pkgs.sbsigntool}/bin/sbverify --list "$k" 2>&1 | ${pkgs.gnugrep}/bin/grep -q 'No signature table'; then
+          ${pkgs.sbsigntool}/bin/sbsign --key ${mokDir}/MOK.key --cert ${mokDir}/MOK.crt \
+            --output "$k.tmp" "$k" && mv "$k.tmp" "$k"
+        fi
+      done
+
       ${lib.optionalString config.boot.loader.efi.canTouchEfiVariables ''
-        if ! ${pkgs.efibootmgr}/bin/efibootmgr | ${pkgs.gnugrep}/bin/grep -q "${label}"; then
+        efibootmgr=${pkgs.efibootmgr}/bin/efibootmgr
+        sed=${pkgs.gnused}/bin/sed
+        grep=${pkgs.gnugrep}/bin/grep
+        # Find our entry by its loader path; recreate it if the label changed.
+        entry=$($efibootmgr | $grep -iF '${loader}' | $sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} \(.*\)\t.*/\1 \2/p' | head -n1)
+        if [ -n "$entry" ] && [ "''${entry#* }" != "${label}" ]; then
+          $efibootmgr --quiet --delete-bootnum --bootnum "''${entry%% *}"
+          entry=
+        fi
+        if [ -z "$entry" ]; then
           part=$(${pkgs.util-linux}/bin/findmnt -no SOURCE ${esp})
           disk=/dev/$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$part")
           partnum=$(cat "/sys/class/block/$(basename "$part")/partition")
-          ${pkgs.efibootmgr}/bin/efibootmgr --quiet --create --disk "$disk" --part "$partnum" \
-            --label "${label}" --loader '\${builtins.replaceStrings [ "/" ] [ "\\" ] espDir}\shimx64.efi'
-          # --create puts the new entry first; keep the normal NixOS entry as default.
-          ${pkgs.efibootmgr}/bin/efibootmgr --quiet --bootorder \
-            "$(${pkgs.efibootmgr}/bin/efibootmgr | ${pkgs.gnused}/bin/sed -n 's/^BootOrder: //p' | ${pkgs.gnused}/bin/sed -E 's/^([0-9A-F]{4}),(.*)$/\2,\1/')"
+          $efibootmgr --quiet --create --disk "$disk" --part "$partnum" --label "${label}" --loader '${loader}'
+          entry=$($efibootmgr | $grep -iF '${loader}' | $sed -n 's/^Boot\([0-9A-F]\{4\}\).*/\1 x/p' | head -n1)
         fi
+        # Keep it first: grub-install moves NixOS-boot to the front on every
+        # rebuild. NixOS-boot stays behind it as a fallback.
+        num=''${entry%% *}
+        order=$($efibootmgr | $sed -n 's/^BootOrder: //p')
+        rest=$(echo "$order" | tr ',' '\n' | $grep -vx "$num" | paste -sd, -)
+        $efibootmgr --quiet --bootorder "$num''${rest:+,$rest}"
       ''}
     '';
   };

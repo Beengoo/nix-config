@@ -1,8 +1,9 @@
 { pkgs, config, ... }: {
   boot = {
-    extraModulePackages = with config.boot.kernelPackages; [ rtw88 ];
-    blacklistedKernelModules = [ "rtw88_8822ce" "rtw88_8822c" ];
-    kernelModules = [ "rtw88_8822ce" ];
+    extraModulePackages = with config.boot.kernelPackages; [ /* rtw88 */ ];
+    # Only needed with the out-of-tree rtw88 above; otherwise it blocks the in-tree driver.
+    # blacklistedKernelModules = [ "rtw88_8822ce" "rtw88_8822c" ];
+    # kernelModules = [ "rtw88_8822ce" ];
     kernelPackages = pkgs.linuxPackages_latest;
     tmp.cleanOnBoot = true;
     loader = {
@@ -25,7 +26,6 @@
     };
 
     consoleLogLevel = 0;
-    initrd.verbose = false;
     kernelParams = [
       "quiet"
       "splash"

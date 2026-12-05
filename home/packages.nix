@@ -9,9 +9,12 @@
     nix-gaming.packages.${pkgs.stdenv.hostPlatform.system}.osu-stable
     android-tools
     uv
-    affinity-v3
     ant
+    postman
+    lycheeslicer
+    bottles
     xwayland-satellite
+    thunderbird
     yt-dlp
     anytype
     drawy
@@ -30,11 +33,11 @@
     concord-tui
     dbeaver-bin
     ddcutil
-    discord-canary
     evolution-data-server
     ffmpeg
     fzf
     gnome-network-displays
+    inkscape
     gpu-screen-recorder
     gradle
     gthumb
@@ -46,7 +49,10 @@
     jdk21
     gsettings-desktop-schemas
     jdt-language-server
-    jetbrains.idea-oss
+    intellij-idea
+    discord-canary
+    discord
+    equibop
     kdePackages.kmenuedit
     kdePackages.ark
     kdePackages.dolphin
@@ -138,7 +144,7 @@
   };
   # Currently no need for switch to jetbrains.idea package
   nixpkgs.config.permittedInsecurePackages = [
-    "idea-oss-2025.3.4"
+    "intellij-idea-oss-2025.3.4"
   ];
   nixpkgs.config.allowUnfree = true;
   programs = {
