@@ -1,7 +1,9 @@
 {
+  config,
   pkgs,
   hytale-launcher,
   nix-gaming,
+  nectarlink,
   ...
 }:
 {
@@ -46,6 +48,34 @@
     hyprlock
     hyprshot
     hytale-launcher.packages.${pkgs.system}.default
+    # upstream flake lacks aws-lc, which nixpkgs' cargo hook now requires (AWS_LC_SYS_USE_SYSTEM=1)
+    (nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+      buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.aws-lc ];
+      # The app rewrites ~/.config/autostart/nectarlink.desktop on every start with
+      # current_exe(), i.e. the unwrapped /nix/store/.../.nectarlink-desktop-wrapped.
+      # That skips the wrapper below (no GStreamer -> "PC doesn't support screen
+      # sharing") and pins a stale store path. Point launchers at the profile wrapper.
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace desktop/app/src/linux/autostart.rs \
+          --replace-fail 'launcher_from(exe, std::env::var_os("APPIMAGE")' \
+                         'launcher_from(Path::new("${config.xdg.stateHome}/nix/profile/bin/nectarlink-desktop"), std::env::var_os("APPIMAGE")'
+      '';
+      # Sharing the PC screen to the phone on Wayland runs `gst-launch-1.0 pipewiresrc ...`
+      # via the ScreenCast portal; without these on PATH the feature is silently unavailable.
+      preFixup = (old.preFixup or "") + ''
+        qtWrapperArgs+=(
+          --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.gst_all_1.gstreamer ]}
+          --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : ${
+            pkgs.lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (with pkgs.gst_all_1; [
+              gstreamer
+              gst-plugins-base # videoconvert, videoscale, gl{upload,colorconvert,download}
+              gst-plugins-good
+              pkgs.pipewire # pipewiresrc
+            ])
+          }
+        )
+      '';
+    }))
     jdk21
     gsettings-desktop-schemas
     jdt-language-server
@@ -57,7 +87,6 @@
     kdePackages.ark
     kdePackages.dolphin
     kdePackages.gwenview
-    kdePackages.kdeconnect-kde
     hyprpicker
     krita
     librecad

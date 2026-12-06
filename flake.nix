@@ -19,6 +19,10 @@
     };
     hytale-launcher.url = "github:TNAZEP/HytaleLauncherFlake";
     eac.url = "github:Beengoo/EACv2ForNixOS";
+    nectarlink = {
+      url = "github:thtbee/nectarlink";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -35,6 +39,7 @@
       noctalia,
       nix-gaming,
       eac,
+      nectarlink,
       ...
     }@inputs:
     let
@@ -119,6 +124,7 @@
             inherit youtube-music;
             inherit hytale-launcher;
             inherit nix-gaming;
+            inherit nectarlink;
           };
           modules = [ ./home.nix ];
         };

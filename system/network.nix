@@ -8,15 +8,17 @@
     allowedTCPPorts = [ 2929 ];
     allowedUDPPorts = [ ];
 
-    # KDE Connect, LAN interfaces only
+    # NectarLink, LAN interfaces only
     interfaces = let
-      kdeconnect = {
-        allowedTCPPortRanges = [{ from = 1714; to = 1764; }];
-        allowedUDPPortRanges = [{ from = 1714; to = 1764; }];
+      lan = {
+        allowedUDPPorts = [
+          5353 # mDNS discovery
+          7718 # NectarLink QUIC (pinned via ~/.local/share/Nectarlink/port)
+        ];
       };
     in {
-      enp13s0 = kdeconnect;
-      wlp12s0 = kdeconnect;
+      enp13s0 = lan;
+      wlp12s0 = lan;
     };
   };
 }
