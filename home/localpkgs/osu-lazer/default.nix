@@ -52,10 +52,6 @@ appimageTools.wrapType2 {
     libvdpau-va-gl
   ];
 
-  extraBwrapArgs = [
-      "--ro-bind-try /etc/egl/egl_external_platform.d /etc/egl/egl_external_platform.d"
-  ];
-
   # Install desktop entry and icons
   extraInstallCommands = ''
     source "${makeWrapper}/nix-support/setup-hook"

@@ -18,7 +18,9 @@
     xwayland-satellite
     thunderbird
     yt-dlp
-    anytype
+    # Broken as for now
+    #anytype
+    xclip
     drawy
     appimage-run
     brightnessctl
@@ -81,7 +83,7 @@
     jdt-language-server
     intellij-idea
     discord-canary
-    discord
+    discord # home/localpkgs/discord (upstream nixpkgs package, bumped via its update.py)
     equibop
     kdePackages.kmenuedit
     kdePackages.ark
@@ -100,6 +102,7 @@
     nodejs
     ostree
     osu-lazer
+    featherplay # home/localpkgs/featherplay (GitHub release AppImage)
     pavucontrol
     pear-desktop
     prismlauncher
@@ -148,25 +151,26 @@
     enable = true;
     setAsDefaultBrowser = true;
   };
-  xdg.desktopEntries.anytype = {
-    name = "Anytype";
-    comment = "Project management and knowledge workspace";
-    exec = "${pkgs.anytype}/bin/anytype %u";
-    terminal = false;
-    type = "Application";
-    icon = "anytype";
-    categories = [
-      "Utility"
-      "Office"
-      "Calendar"
-      "ProjectManagement"
-    ];
-    mimeType = [ "x-scheme-handler/anytype" ];
-    settings = {
-      StartupWMClass = "anytype";
-      Keywords = "project management;";
-    };
-  };
+  # Disabled along with anytype above: ${pkgs.anytype} would still force the build
+  #  xdg.desktopEntries.anytype = {
+  #    name = "Anytype";
+  #    comment = "Project management and knowledge workspace";
+  #    exec = "${pkgs.anytype}/bin/anytype %u";
+  #    terminal = false;
+  #    type = "Application";
+  #    icon = "anytype";
+  #    categories = [
+  #      "Utility"
+  #      "Office"
+  #      "Calendar"
+  #      "ProjectManagement"
+  #    ];
+  #    mimeType = [ "x-scheme-handler/anytype" ];
+  #    settings = {
+  #      StartupWMClass = "anytype";
+  #      Keywords = "project management;";
+  #    };
+  #  };
   services.ollama = {
     enable = false;
     acceleration = "cuda";
@@ -176,6 +180,8 @@
     "intellij-idea-oss-2025.3.4"
   ];
   nixpkgs.config.allowUnfree = true;
+  # gtk2 is marked broken upstream, but calf's GUI still needs it
+  nixpkgs.config.problems.handlers."gtk+".broken = "warn";
   programs = {
     zsh = {
       enable = true;

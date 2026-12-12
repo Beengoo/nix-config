@@ -1,9 +1,20 @@
-{ pkgs, config, ... }: {
+{ pkgs, config, lib, ... }:
+let
+  # The EAC specialisation boots Ubuntu's signed kernel: it has no headers to
+  # build out-of-tree modules against, and lockdown would refuse them anyway.
+  isEac = lib.elem "eac" config.system.nixos.tags;
+in {
   boot = {
-    extraModulePackages = with config.boot.kernelPackages; [ /* rtw88 */ ];
+    extraModulePackages = with config.boot.kernelPackages;
+      lib.optionals (!isEac) [ v4l2loopback ] ++ [ /* rtw88 */ ];
     # Only needed with the out-of-tree rtw88 above; otherwise it blocks the in-tree driver.
     # blacklistedKernelModules = [ "rtw88_8822ce" "rtw88_8822c" ];
     # kernelModules = [ "rtw88_8822ce" ];
+    # Virtual camera (OBS virtual cam etc.) at /dev/video10.
+    kernelModules = lib.optionals (!isEac) [ "v4l2loopback" ];
+    extraModprobeConfig = lib.optionalString (!isEac) ''
+      options v4l2loopback devices=1 video_nr=10 card_label="Virtual Camera" exclusive_caps=1
+    '';
     kernelPackages = pkgs.linuxPackages_latest;
     tmp.cleanOnBoot = true;
     loader = {

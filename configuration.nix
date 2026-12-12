@@ -116,6 +116,8 @@ in
         libXtst
         harfbuzz
         libXxf86vm
+        libICE
+        libSM
         libudev-zero
         libx11
         libxcursor
@@ -123,11 +125,13 @@ in
         libxcb-wm
         libxcb-keysyms
         libxcb
+        icu
         libxcb-render-util
         libxcb-image
         libxi
         libxinerama
         libxkbcommon
+        zstd
         vulkan-loader
         libglvnd
         wayland
@@ -184,7 +188,12 @@ in
     use-xdg-base-directories = true
   '';
 
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.config = { 
+    allowUnfree = true;
+    problems.handlers = {
+      "gtk+".broken = "ignore";
+    };
+  };
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"

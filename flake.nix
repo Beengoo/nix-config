@@ -56,6 +56,12 @@
       osu-lazer-pkg = final: prev: {
         osu-lazer = final.callPackage ./home/localpkgs/osu-lazer { };
       };
+      discord-pkg = final: prev: {
+        discord = final.callPackage ./home/localpkgs/discord { };
+      };
+      featherplay-pkg = final: prev: {
+        featherplay = final.callPackage ./home/localpkgs/featherplay { };
+      };
       darling-pkg = final: prev: {
         darling = final.callPackage ./home/localpkgs/darling { };
       };
@@ -96,6 +102,8 @@
           calf-gtk-pkg
           osu-lazer-pkg
           darling-pkg
+          discord-pkg
+          featherplay-pkg
         ];
       };
     in
